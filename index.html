@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>учёт заказов ателье — офлайн</title>
+  <style>
+    :root{--bg:#0b0f14;--card:#121824;--muted:#8ea0b5;--text:#e9eef6;--line:#223047;--btn:#1a2435;--btn2:#1f2b40;--good:#163a2a;--warn:#3a2d16;--bad:#3a161a}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0b0f14 0%,#0b0f14 60%,#0a121b 100%);color:var(--text)}
+    header{padding:18px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,15,20,.92);backdrop-filter:blur(8px);z-index:10}
+    h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.2px}
+    .sub{margin-top:6px;color:var(--muted);font-size:12px}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:380px 1fr;gap:14px}
+    @media (max-width:980px){.wrap{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card .hd{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+    .card .hd h2{margin:0;font-size:14px}
+    .card .bd{padding:14px}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    input,select,textarea{width:100%;padding:10px 11px;border-radius:12px;border:1px solid var(--line);background:#0c1220;color:var(--text);outline:none}
+    textarea{min-height:70px;resize:vertical}
+    input:focus,select:focus,textarea:focus{border-color:#35507e}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .pillbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .pill{border:1px solid var(--line);background:var(--btn);color:var(--text);padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer;user-select:none}
+    .pill:hover{background:var(--btn2)}
+    .pill.on{border-color:#4b77c5;background:#14223a}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    button{border:1px solid var(--line);background:var(--btn);color:var(--text);padding:10px 12px;border-radius:12px;cursor:pointer;font-weight:600}
+    button:hover{background:var(--btn2)}
+    button.primary{border-color:#3d67b0;background:#162742}
+    button.primary:hover{background:#1b3155}
+    button.good{border-color:#2e7b56;background:var(--good)}
+    button.bad{border-color:#a64a57;background:var(--bad)}
+    .hint{color:var(--muted);font-size:12px;line-height:1.4;margin-top:10px}
+    .kpi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .kpi .box{padding:12px;border:1px solid var(--line);border-radius:14px;background:#0c1220}
+    .kpi .v{font-size:18px;font-weight:800}
+    .kpi .t{font-size:12px;color:var(--muted);margin-top:4px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+    .toolbar > div{flex:1;min-width:140px}
+    .table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:16px;border:1px solid var(--line)}
+    .table thead th{position:sticky;top:0;background:#0c1322;border-bottom:1px solid var(--line);text-align:left;padding:10px;font-size:12px;color:var(--muted)}
+    .table tbody td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+    .table tbody tr:hover{background:#0c1424}
+    .tag{display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid var(--line);font-size:11px;color:#cfe2ff;background:#111a2a;margin-right:6px}
+    .tag.s1{background:#132034}
+    .tag.s2{background:#152a1f}
+    .tag.s3{background:#2b2014}
+    .tag.s4{background:#2b1417}
+    .muted{color:var(--muted)}
+    .right{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+    .mini{padding:7px 10px;border-radius:10px;font-size:12px}
+    .danger{border-color:#6a2a35;background:#241017}
+    .ok{border-color:#2e7b56;background:#102217}
+    .footer{padding:14px 16px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#0c1322;border:1px solid var(--line);padding:10px 12px;border-radius:12px;color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.35);display:none;z-index:50}
+    .toast.show{display:block}
+    .sep{height:1px;background:var(--line);margin:12px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px">
+      <div>
+        <h1>учёт заказов ателье (офлайн)</h1>
+        <div class="sub">работает без интернета • хранит данные в браузере (localstorage) • экспорт csv</div>
+      </div>
+      <div class="right">
+        <button class="mini" id="btnExport">экспорт csv</button>
+        <button class="mini danger" id="btnClear">очистить всё</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="card">
+      <div class="hd"><h2>новый заказ</h2></div>
+      <div class="bd">
+        <div class="kpi" style="margin-bottom:12px">
+          <div class="box"><div class="v" id="kpiToday">0</div><div class="t">сегодня</div></div>
+          <div class="box"><div class="v" id="kpiOpen">0</div><div class="t">не выдано</div></div>
+          <div class="box"><div class="v" id="kpiRevenue">0</div><div class="t">сумма (фильтр)</div></div>
+        </div>
+
+        <label>изделие (кнопками или списком)</label>
+        <div class="pillbar" id="productPills"></div>
+        <select id="product">
+          <option value="">— выбрать изделие —</option>
+        </select>
+
+        <label>работа (операция)</label>
+        <div class="pillbar" id="workPills"></div>
+        <select id="work">
+          <option value="">— выбрать работу —</option>
+        </select>
+
+        <label>деталь (по желанию)</label>
+        <div class="pillbar" id="detailPills"></div>
+        <select id="detail">
+          <option value="">— деталь (необязательно) —</option>
+        </select>
+
+        <div class="row">
+          <div>
+            <label>цена (₩)</label>
+            <input id="price" inputmode="numeric" placeholder="например: 10000" />
+            <div class="pillbar" id="pricePills"></div>
+          </div>
+          <div>
+            <label>статус</label>
+            <select id="status">
+              <option value="accepted">принят</option>
+              <option value="in_progress">в работе</option>
+              <option value="ready">готов</option>
+              <option value="delivered">выдан</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>телефон (по желанию)</label>
+            <input id="phone" placeholder="010-1234-5678" />
+          </div>
+          <div>
+            <label>имя (по желанию)</label>
+            <input id="name" placeholder="например: anna" />
+          </div>
+        </div>
+
+        <label>комментарий (по желанию)</label>
+        <textarea id="note" placeholder="например: укоротить рукава 3см, сохранить шов"></textarea>
+
+        <div class="actions">
+          <button class="primary" id="btnAdd">добавить заказ</button>
+          <button id="btnReset">сбросить поля</button>
+          <button class="good" id="btnQuickReady">+ и сразу “готов”</button>
+        </div>
+
+        <div class="hint">
+          быстрый ввод: выбери <span class="muted">изделие → работу → цену</span> и нажми “добавить”.<br/>
+          данные сохраняются в этом браузере. для передачи/печати используй “экспорт csv”.
+        </div>
+      </div>
+      <div class="footer">
+        совет: открой страницу на телефоне и добавь на главный экран (будет как приложение).
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="hd"><h2>заказы</h2></div>
+      <div class="bd">
+        <div class="toolbar">
+          <div>
+            <label>период</label>
+            <select id="range">
+              <option value="today">сегодня</option>
+              <option value="7">7 дней</option>
+              <option value="30">30 дней</option>
+              <option value="all">всё</option>
+            </select>
+          </div>
+          <div>
+            <label>статус</label>
+            <select id="statusFilter">
+              <option value="all">все</option>
+              <option value="accepted">принят</option>
+              <option value="in_progress">в работе</option>
+              <option value="ready">готов</option>
+              <option value="delivered">выдан</option>
+              <option value="open">не выдано (принят/в работе/готов)</option>
+            </select>
+          </div>
+          <div>
+            <label>поиск (телефон/имя/коммент)</label>
+            <input id="q" placeholder="например: 010 или молния" />
+          </div>
+          <div class="right">
+            <button class="mini" id="btnPrint">печать</button>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+
+        <div style="overflow:auto;max-height:70vh;border-radius:16px">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="min-width:150px">время</th>
+                <th style="min-width:170px">заказ</th>
+                <th style="min-width:140px">клиент</th>
+                <th style="min-width:120px">цена</th>
+                <th style="min-width:120px">статус</th>
+                <th style="min-width:170px">действия</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="hint" style="margin-top:10px">
+          “печать” печатает текущий отфильтрованный список. “экспорт csv” — выгрузка в файл.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const STORAGE_KEY = "atelier_orders_v1";
+
+  const PRODUCTS = [
+    "куртка","пальто","пуховик","пиджак","рубашка","платье",
+    "брюки","джинсы","юбка","шорты",
+    "подклад","молния","карман","воротник","манжеты","низ","рукава"
+  ];
+
+  const WORKS = [
+    "укоротить","ушить","расширить","перешить","зашить",
+    "замена молнии","штопка/невидимая","подклад/ремонт","пошив","другое"
+  ];
+
+  const DETAILS = [
+    "низ","талия","бедро","колено","шаговый шов","сидение",
+    "рукава","плечо","пройма","воротник","манжеты","карман","молния"
+  ];
+
+  const PRICE_QUICK = [5000,6000,8000,10000,12000,15000,20000,30000];
+
+  const el = (id)=>document.getElementById(id);
+  const toast = el("toast");
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(()=>toast.classList.remove("show"), 1600);
+  }
+
+  function nowISO(){
+    const d = new Date();
+    const pad = (n)=>String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function load(){
+    try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+    catch(e){ return []; }
+  }
+  function save(items){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  function uid(){
+    return Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+  }
+
+  function fmtKRW(n){
+    const x = Number(n||0);
+    if(!isFinite(x)) return "₩0";
+    return "₩" + x.toLocaleString("ko-KR");
+  }
+
+  function statusLabel(s){
+    return ({accepted:"принят",in_progress:"в работе",ready:"готов",delivered:"выдан"}[s] || s);
+  }
+
+  function statusTagClass(s){
+    return ({accepted:"s1",in_progress:"s3",ready:"s2",delivered:"s4"}[s] || "s1");
+  }
+
+  function populateSelect(select, arr){
+    arr.forEach(v=>{
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = v;
+      select.appendChild(o);
+    });
+  }
+
+  function buildPills(container, items, onPick){
+    container.innerHTML = "";
+    items.forEach(v=>{
+      const b = document.createElement("div");
+      b.className = "pill";
+      b.textContent = v;
+      b.addEventListener("click", ()=> onPick(v));
+      container.appendChild(b);
+    });
+  }
+
+  function setPillActive(container, value){
+    [...container.querySelectorAll(".pill")].forEach(p=>{
+      p.classList.toggle("on", p.textContent === value);
+    });
+  }
+
+  populateSelect(el("product"), PRODUCTS);
+  populateSelect(el("work"), WORKS);
+  populateSelect(el("detail"), DETAILS);
+
+  buildPills(el("productPills"), PRODUCTS.slice(0,12), (v)=>{
+    el("product").value = v;
+    setPillActive(el("productPills"), v);
+  });
+  buildPills(el("workPills"), WORKS, (v)=>{
+    el("work").value = v;
+    setPillActive(el("workPills"), v);
+  });
+  buildPills(el("detailPills"), DETAILS, (v)=>{
+    el("detail").value = v;
+    setPillActive(el("detailPills"), v);
+  });
+  buildPills(el("pricePills"), PRICE_QUICK.map(x=>String(x)), (v)=>{
+    el("price").value = v;
+    setPillActive(el("pricePills"), v);
+  });
+
+  el("product").addEventListener("change", ()=>setPillActive(el("productPills"), el("product").value));
+  el("work").addEventListener("change", ()=>setPillActive(el("workPills"), el("work").value));
+  el("detail").addEventListener("change", ()=>setPillActive(el("detailPills"), el("detail").value));
+  el("price").addEventListener("input", ()=>setPillActive(el("pricePills"), el("price").value));
+
+  function resetForm(){
+    el("product").value = "";
+    el("work").value = "";
+    el("detail").value = "";
+    el("price").value = "";
+    el("status").value = "accepted";
+    el("phone").value = "";
+    el("name").value = "";
+    el("note").value = "";
+    setPillActive(el("productPills"), "");
+    setPillActive(el("workPills"), "");
+    setPillActive(el("detailPills"), "");
+    setPillActive(el("pricePills"), "");
+  }
+
+  function addOrder(forceStatus=null){
+    const product = el("product").value.trim();
+    const work = el("work").value.trim();
+    const detail = el("detail").value.trim();
+    const price = (el("price").value || "").toString().replace(/[^\d]/g,"");
+    const status = forceStatus || el("status").value;
+    const phone = el("phone").value.trim();
+    const name = el("name").value.trim();
+    const note = el("note").value.trim();
+
+    if(!product){ showToast("выбери изделие"); return; }
+    if(!work){ showToast("выбери работу"); return; }
+    if(!price){ showToast("введи цену"); return; }
+
+    const item = { id: uid(), ts: nowISO(), product, work, detail, price: Number(price), status, phone, name, note };
+    const items = load();
+    items.unshift(item);
+    save(items);
+    showToast("заказ добавлен");
+    render();
+    resetForm();
+  }
+
+  function withinRange(ts, range){
+    if(range==="all") return true;
+    const d = new Date(ts.replace(" ","T"));
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if(range==="today") return d >= startOfToday;
+    const days = Number(range);
+    const cutoff = new Date(now.getTime() - days*24*60*60*1000);
+    return d >= cutoff;
+  }
+
+  function matchesQuery(item, q){
+    if(!q) return true;
+    q = q.toLowerCase();
+    return (
+      (item.phone||"").toLowerCase().includes(q) ||
+      (item.name||"").toLowerCase().includes(q) ||
+      (item.note||"").toLowerCase().includes(q) ||
+      (item.product||"").toLowerCase().includes(q) ||
+      (item.work||"").toLowerCase().includes(q) ||
+      (item.detail||"").toLowerCase().includes(q)
+    );
+  }
+
+  function statusPass(item, filter){
+    if(filter==="all") return true;
+    if(filter==="open") return item.status !== "delivered";
+    return item.status === filter;
+  }
+
+  function filteredItems(items){
+    const range = el("range").value;
+    const sf = el("statusFilter").value;
+    const q = el("q").value.trim();
+    return items.filter(it => withinRange(it.ts, range) && statusPass(it, sf) && matchesQuery(it, q));
+  }
+
+  function renderKPIs(all, filtered){
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayCount = all.filter(it => new Date(it.ts.replace(" ","T")) >= startOfToday).length;
+    el("kpiToday").textContent = todayCount;
+
+    const openCount = all.filter(it => it.status !== "delivered").length;
+    el("kpiOpen").textContent = openCount;
+
+    const sum = filtered.reduce((a,it)=>a + Number(it.price||0), 0);
+    el("kpiRevenue").textContent = fmtKRW(sum);
+  }
+
+  function escapeHTML(s){
+    return String(s).replace(/[&<>"']/g, (m)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  function renderTable(items){
+    const tbody = el("tbody");
+    tbody.innerHTML = "";
+    if(items.length===0){
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.className = "muted";
+      td.style.padding = "14px";
+      td.textContent = "пока нет заказов по фильтру";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    items.forEach(it=>{
+      const tr = document.createElement("tr");
+
+      const tdTime = document.createElement("td");
+      tdTime.innerHTML = `<div>${it.ts}</div><div class="muted" style="font-size:11px">id: ${it.id.slice(0,8)}</div>`;
+      tr.appendChild(tdTime);
+
+      const tdOrder = document.createElement("td");
+      const parts = [];
+      parts.push(`<span class="tag">${escapeHTML(it.product)}</span>`);
+      parts.push(`<span class="tag">${escapeHTML(it.work)}</span>`);
+      if(it.detail) parts.push(`<span class="tag">${escapeHTML(it.detail)}</span>`);
+      if(it.note) parts.push(`<div class="muted" style="margin-top:6px;font-size:12px;white-space:pre-wrap">${escapeHTML(it.note)}</div>`);
+      tdOrder.innerHTML = parts.join(" ");
+      tr.appendChild(tdOrder);
+
+      const tdClient = document.createElement("td");
+      tdClient.innerHTML = `<div>${it.name ? escapeHTML(it.name) : "<span class='muted'>—</span>"}</div>
+        <div class="muted" style="margin-top:4px">${it.phone ? escapeHTML(it.phone) : "—"}</div>`;
+      tr.appendChild(tdClient);
+
+      const tdPrice = document.createElement("td");
+      tdPrice.innerHTML = `<div style="font-weight:800">${fmtKRW(it.price)}</div>`;
+      tr.appendChild(tdPrice);
+
+      const tdStatus = document.createElement("td");
+      tdStatus.innerHTML = `<span class="tag ${statusTagClass(it.status)}">${statusLabel(it.status)}</span>`;
+      tr.appendChild(tdStatus);
+
+      const tdAct = document.createElement("td");
+      tdAct.innerHTML = `<div class="right">
+          <button class="mini" data-act="accepted" data-id="${it.id}">принят</button>
+          <button class="mini" data-act="in_progress" data-id="${it.id}">в работе</button>
+          <button class="mini ok" data-act="ready" data-id="${it.id}">готов</button>
+          <button class="mini" data-act="delivered" data-id="${it.id}">выдан</button>
+          <button class="mini danger" data-act="del" data-id="${it.id}">удалить</button>
+        </div>`;
+      tr.appendChild(tdAct);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function setStatus(id, st){
+    const items = load();
+    const idx = items.findIndex(x=>x.id===id);
+    if(idx<0) return;
+    items[idx].status = st;
+    save(items);
+    render();
+    showToast("статус обновлён");
+  }
+
+  function delOrder(id){
+    const items = load();
+    save(items.filter(x=>x.id!==id));
+    render();
+    showToast("удалено");
+  }
+
+  function render(){
+    const all = load();
+    const f = filteredItems(all);
+    renderKPIs(all, f);
+    renderTable(f);
+  }
+
+  el("tbody").addEventListener("click", (e)=>{
+    const btn = e.target.closest("button");
+    if(!btn) return;
+    const act = btn.getAttribute("data-act");
+    const id = btn.getAttribute("data-id");
+    if(!act || !id) return;
+    if(act==="del"){
+      if(confirm("удалить заказ?")) delOrder(id);
+      return;
+    }
+    setStatus(id, act);
+  });
+
+  el("btnAdd").addEventListener("click", ()=>addOrder(null));
+  el("btnQuickReady").addEventListener("click", ()=>addOrder("ready"));
+  el("btnReset").addEventListener("click", ()=>{ resetForm(); showToast("сброшено"); });
+
+  ["range","statusFilter","q"].forEach(id=>{
+    el(id).addEventListener("input", render);
+    el(id).addEventListener("change", render);
+  });
+
+  function toCSV(items){
+    const header = ["ts","product","work","detail","price","status","phone","name","note","id"];
+    const rows = [header.join(",")];
+    for(const it of items){
+      const row = header.map(k=>{
+        const v = (it[k] ?? "");
+        const s = String(v).replace(/"/g,'""');
+        return `"${s}"`;
+      }).join(",");
+      rows.push(row);
+    }
+    return rows.join("\n");
+  }
+
+  function download(filename, content, mime){
+    const blob = new Blob([content], {type: mime});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  }
+
+  el("btnExport").addEventListener("click", ()=>{
+    const f = filteredItems(load());
+    const csv = toCSV(f);
+    const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+    download(`atelier-orders-${stamp}.csv`, csv, "text/csv;charset=utf-8");
+    showToast("csv скачан");
+  });
+
+  el("btnPrint").addEventListener("click", ()=>window.print());
+
+  el("btnClear").addEventListener("click", ()=>{
+    if(confirm("точно очистить все данные? это нельзя отменить.")){
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+      showToast("очищено");
+    }
+  });
+
+  document.addEventListener("keydown", (e)=>{
+    if((e.ctrlKey || e.metaKey) && e.key==="Enter") addOrder(null);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
